@@ -1,754 +1,683 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Онлайн-запись</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --accent: #c8372d;
-    --on-accent: #ffffff;
-    --pole-2: #23406e;
-    --bg: var(--tg-theme-bg-color, #ffffff);
-    --text: var(--tg-theme-text-color, #1c1b1a);
-    --hint: var(--tg-theme-hint-color, #7a7873);
-    --card: var(--tg-theme-secondary-bg-color, #f3f1ee);
-    --line: color-mix(in srgb, var(--text) 14%, transparent);
-    --radius: 14px;
-    --serif: "Bitter", Georgia, "Times New Roman", serif;
-    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  }
-
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    font-size: 15px;
-    line-height: 1.45;
-    overflow-x: hidden;
-    scroll-behavior: auto !important;
-  }
-
-  .stripe {
-    height: 6px;
-    width: 100%;
-    background: repeating-linear-gradient(
-      -45deg,
-      var(--accent),
-      var(--accent) 10px,
-      #ffffff 10px,
-      #ffffff 20px,
-      var(--pole-2) 20px,
-      var(--pole-2) 30px,
-      #ffffff 30px,
-      #ffffff 40px
-    );
-  }
-
-  .wrap {
-    max-width: 540px;
-    margin: 0 auto;
-    padding: 14px 14px 48px;
-  }
-
-  .hdr {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 14px 16px;
-    margin-bottom: 12px;
-  }
-
-  .hdr-title {
-    margin: 0 0 4px;
-    font-family: var(--serif);
-    font-size: 21px;
-    font-weight: 700;
-  }
-
-  .hdr-sub {
-    margin: 0;
-    color: var(--hint);
-    font-size: 13px;
-  }
-
-  .box {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 14px;
-    margin-bottom: 12px;
-  }
-
-  .box-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-  }
-
-  .box-title {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-  }
-
-  .box-hint {
-    font-size: 12px;
-    color: var(--hint);
-  }
-
-  /* Выбираемые карточки и кнопки с чёткой обводкой и анимацией нажатия */
-  .pick-btn {
-    width: 100%;
-    text-align: left;
-    background: var(--bg);
-    color: var(--text);
-    border: 2px solid var(--line);
-    border-radius: 12px;
-    padding: 11px 12px;
-    cursor: pointer;
-    transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
-  }
-
-  .pick-btn:hover {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  }
-
-  .pick-btn:active {
-    transform: scale(0.97);
-  }
-
-  .pick-btn.active {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
-  }
-
-  .list-col {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .srv-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .srv-name {
-    font-weight: 700;
-    font-size: 14.5px;
-  }
-
-  .srv-meta {
-    font-size: 12.5px;
-    color: var(--hint);
-  }
-
-  .srv-price {
-    font-weight: 700;
-    font-size: 14.5px;
-    white-space: nowrap;
-  }
-
-  .sel-tag {
-    display: none;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--accent);
-    text-align: right;
-    margin-top: 2px;
-  }
-
-  .pick-btn.active .sel-tag {
-    display: block;
-  }
-
-  .grid-2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .grid-4 {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .center-btn {
-    text-align: center;
-    padding: 9px 6px;
-  }
-
-  .d-wk {
-    font-size: 11px;
-    color: var(--hint);
-    text-transform: uppercase;
-    font-weight: 600;
-  }
-
-  .d-day {
-    font-size: 14px;
-    font-weight: 700;
-    margin: 2px 0;
-  }
-
-  .d-badge {
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--hint);
-  }
-
-  .pick-btn.active .d-wk,
-  .pick-btn.active .d-badge {
-    color: var(--accent);
-  }
-
-  .t-val {
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .field-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .field-lbl {
-    display: block;
-    font-size: 12px;
-    color: var(--hint);
-    margin-bottom: 4px;
-    font-weight: 600;
-  }
-
-  .inp {
-    width: 100%;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 2px solid var(--line);
-    background: var(--bg);
-    color: var(--text);
-    font-family: inherit;
-    font-size: 14.5px;
-    outline: none;
-    transition: border-color 0.16s ease, box-shadow 0.16s ease;
-  }
-
-  .inp:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-  }
-
-  .summary {
-    font-size: 13.5px;
-    margin-bottom: 12px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-  }
-
-  .sum-line {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 2px 0;
-  }
-
-  .submit-btn {
-    width: 100%;
-    padding: 13px 16px;
-    border-radius: 12px;
-    border: 2px solid var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.12s ease, opacity 0.15s ease;
-  }
-
-  .submit-btn:active {
-    transform: scale(0.98);
-  }
-
-  .msg {
-    margin-top: 8px;
-    font-size: 12.5px;
-    color: var(--hint);
-    text-align: center;
-    min-height: 18px;
-  }
-
-  .fatal {
-    background: var(--card);
-    border: 2px solid var(--accent);
-    border-radius: var(--radius);
-    padding: 16px;
-    margin: 24px 14px;
-    text-align: center;
-    font-size: 14px;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Онлайн-запись — Барбершоп</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --surface: #ffffff;
+      --surface-soft: #fbf9f5;
+      --ink: #18181b;
+      --muted: #52525b;
+      --line: #e4dfd5;
+      --accent: #d97706;
+      --accent-soft: #fff9e6;
+      --red: #b91c1c;
+      --blue: #1d4ed8;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .barber-stripe {
+      height: 8px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--red) 0px,
+        var(--red) 12px,
+        #ffffff 12px,
+        #ffffff 24px,
+        var(--blue) 24px,
+        var(--blue) 36px,
+        #ffffff 36px,
+        #ffffff 48px
+      );
+    }
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 14px 40px;
+    }
+    .head {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .head h1 {
+      margin: 0 0 4px;
+      font-family: "Bitter", Georgia, serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .head p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .block {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .block-title {
+      font-family: "Bitter", Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card-opt {
+      position: relative;
+      text-align: left;
+      width: 100%;
+      background: var(--surface-soft);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+    }
+    .card-opt.selected {
+      border: 2px solid var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+    }
+    .badge-selected {
+      display: none;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 6px;
+      padding: 2px 6px;
+      margin-left: 6px;
+    }
+    .card-opt.selected .badge-selected {
+      display: inline-block;
+    }
+    .opt-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .opt-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .opt-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .master-photo {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .days-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .day-btn {
+      flex: 0 0 auto;
+      background: var(--surface-soft);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .day-btn.selected {
+      border: 2px solid var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.16);
+    }
+    .times-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .time-btn {
+      background: var(--surface-soft);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .time-btn.selected {
+      border: 2px solid var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.16);
+    }
+    .field {
+      margin-bottom: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: var(--surface-soft);
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .field input:focus {
+      outline: none;
+      border: 2px solid var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+    .summary {
+      background: var(--surface-soft);
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .btn-submit {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .notice {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--red);
+      min-height: 16px;
+    }
+  </style>
 </head>
 <body>
-<div class="stripe"></div>
-<div id="app"></div>
+  <div class="barber-stripe"></div>
+  <div class="wrap">
+    <div class="head">
+      <h1 id="shop-title">BARBERSHOP</h1>
+      <p id="shop-sub">Выберите услугу, мастера, дату и время</p>
+    </div>
 
-<script>
-(function () {
-  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-  if (tg) {
-    tg.ready();
-    try { tg.expand(); } catch (e) {}
-  }
+    <div class="block">
+      <div class="block-title"><span>1. Услуга</span></div>
+      <div class="grid-2" id="services-box"></div>
+    </div>
 
-  const $app = document.getElementById("app");
-  let DATA = null;
-  let dates = [];
-  const st = {
-    sid: null,
-    mid: 0,
-    date: "",
-    time: "",
-    name: "",
-    phone: "",
-    comment: ""
-  };
+    <div class="block">
+      <div class="block-title"><span>2. Мастер</span></div>
+      <div class="grid-2" id="masters-box"></div>
+    </div>
 
-  function b64bytes(str) {
-    const norm = str.replace(/-/g, "+").replace(/_/g, "/");
-    const pad = norm.length % 4 ? "=".repeat(4 - (norm.length % 4)) : "";
-    const bin = atob(norm + pad);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
+    <div class="block">
+      <div class="block-title"><span>3. Дата</span></div>
+      <div class="days-row" id="dates-box"></div>
+    </div>
 
-  async function inflate(bytes) {
-    if (typeof DecompressionStream !== "undefined") {
-      for (const fmt of ["deflate-raw", "deflate"]) {
+    <div class="block">
+      <div class="block-title"><span>4. Время</span></div>
+      <div class="times-grid" id="times-box"></div>
+    </div>
+
+    <div class="block">
+      <div class="block-title"><span>5. Контакты и подтверждение</span></div>
+      <div class="field">
+        <label for="c-name">Ваше имя</label>
+        <input id="c-name" type="text" placeholder="Например, Александр" />
+      </div>
+      <div class="field">
+        <label for="c-phone">Телефон</label>
+        <input id="c-phone" type="tel" placeholder="+7 (999) 000-00-00" />
+      </div>
+      <div class="field">
+        <label for="c-promo">Промокод (если есть)</label>
+        <input id="c-promo" type="text" placeholder="Например, START10" />
+      </div>
+      <div class="field">
+        <label for="c-comment">Комментарий</label>
+        <input id="c-comment" type="text" placeholder="Пожелания по стрижке" />
+      </div>
+      <label class="check-row" id="bonus-row" style="display:none;">
+        <input id="c-bonus" type="checkbox" />
+        <span>Списать бонусы (доступно: <strong id="bonus-avail">0</strong>)</span>
+      </label>
+      <div class="summary" id="summary-box"></div>
+      <button class="btn-submit" id="submit-btn" type="button">Подтвердить запись</button>
+      <div class="notice" id="notice-box"></div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      try { tg.ready(); tg.expand(); } catch (_) {}
+    }
+
+    const FALLBACK_DATA = {
+      shop: "BARBERSHOP",
+      cur: "₽",
+      accent: "#d97706",
+      allow_any: 1,
+      bonus_on: 1,
+      cashback_pct: 5,
+      bonus_max_pct: 50,
+      services: [
+        { id: 1, name: "Мужская стрижка", descr: "Мытьё головы, стрижка, укладка", price: 1000, dur: 60 },
+        { id: 2, name: "Оформление бороды", descr: "Моделирование, бритва, уход", price: 700, dur: 30 },
+        { id: 3, name: "Стрижка + борода", descr: "Полный комплекс", price: 1500, dur: 90 }
+      ],
+      masters: [
+        { id: 1, name: "Алексей", spec: "Барбер", note: "", photo: "", sids: [1, 2, 3] }
+      ],
+      days: []
+    };
+
+    function buildDefaultDays() {
+      const out = [];
+      const wds = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+      const baseTimes = ["10:00", "10:30", "11:00", "11:30", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"];
+      const now = new Date();
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+        const yyyy = dt.getFullYear();
+        const mm = String(dt.getMonth() + 1).padStart(2, "0");
+        const dd = String(dt.getDate()).padStart(2, "0");
+        const isoStr = `${yyyy}-${mm}-${dd}`;
+        const lbl = `${dd}.${mm}.${yyyy} (${wds[dt.getDay()]})`;
+        const slots = {};
+        slots["1"] = { "1": baseTimes, "2": baseTimes, "3": baseTimes };
+        out.push({ d: isoStr, lbl, off: false, reason: "", slots });
+      }
+      return out;
+    }
+
+    function normalizeData(rawData) {
+      const d = Object.assign({}, FALLBACK_DATA, rawData || {});
+      d.services = Array.isArray(d.services)
+        ? d.services.map((s, idx) => Object.assign({}, s, {
+            id: Number(s && s.id != null ? s.id : idx + 1)
+          }))
+        : FALLBACK_DATA.services.slice();
+
+      const allServiceIds = d.services.map((s) => Number(s.id));
+      d.masters = Array.isArray(d.masters)
+        ? d.masters.map((m, idx) => {
+            const rawSids = Array.isArray(m && m.sids) ? m.sids : allServiceIds;
+            const normSids = rawSids.map((x) => Number(x)).filter((x) => !Number.isNaN(x));
+            return Object.assign({}, m, {
+              id: Number(m && m.id != null ? m.id : idx + 1),
+              sids: normSids.length ? normSids : allServiceIds.slice()
+            });
+          })
+        : FALLBACK_DATA.masters.slice();
+
+      d.days = Array.isArray(d.days)
+        ? d.days.map((day) => Object.assign({}, day, {
+            d: String(day && day.d ? day.d : ""),
+            lbl: String(day && day.lbl ? day.lbl : (day && day.d ? day.d : "")),
+            off: Boolean(day && day.off),
+            slots: (day && typeof day.slots === "object" && day.slots !== null) ? day.slots : {}
+          }))
+        : [];
+
+      return d;
+    }
+
+    function decodeParamD() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const raw = params.get("d");
+        if (!raw) return null;
+        let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const binStr = atob(b64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        try {
+          const jsonTxt = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          return JSON.parse(jsonTxt);
+        } catch (_) {
+          if (typeof DecompressionStream !== "undefined") {
+            return { _compressed: bytes };
+          }
+          return null;
+        }
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function inflateIfNeeded(parsed) {
+      if (!parsed || !parsed._compressed) return parsed;
+      const formats = ["deflate", "deflate-raw", "gzip"];
+      for (const fmt of formats) {
         try {
           const ds = new DecompressionStream(fmt);
           const writer = ds.writable.getWriter();
-          writer.write(bytes);
+          writer.write(parsed._compressed);
           writer.close();
-          return await new Response(ds.readable).text();
-        } catch (e) {}
+          const resp = new Response(ds.readable);
+          const txt = await resp.text();
+          return JSON.parse(txt);
+        } catch (_) {}
       }
-    }
-    return new TextDecoder().decode(bytes);
-  }
-
-  function textOn(hex) {
-    const clean = hex.replace("#", "");
-    const r = parseInt(clean.slice(0, 2), 16) / 255;
-    const g = parseInt(clean.slice(2, 4), 16) / 255;
-    const b = parseInt(clean.slice(4, 6), 16) / 255;
-    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    return lum > 0.5 ? "#18181b" : "#ffffff";
-  }
-
-  function isoDate(d) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  }
-
-  function makeDates() {
-    const wk = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
-    const mo = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-    const horizon = Math.max(1, Number((DATA && DATA.h) || 7));
-    const list = [];
-    const base = new Date();
-    base.setHours(0, 0, 0, 0);
-    for (let i = 0; i < horizon; i++) {
-      const cur = new Date(base);
-      cur.setDate(base.getDate() + i);
-      list.push({
-        iso: isoDate(cur),
-        wk: wk[cur.getDay()],
-        label: `${cur.getDate()} ${mo[cur.getMonth()]}`,
-        badge: i === 0 ? "Сегодня" : (i === 1 ? "Завтра" : `+${i} дн.`),
-        isToday: i === 0
-      });
-    }
-    return list;
-  }
-
-  function getServices() {
-    if (!DATA || !Array.isArray(DATA.s)) return [];
-    return DATA.s.map((item, idx) => {
-      if (Array.isArray(item)) {
-        return {
-          id: item[0] ?? idx + 1,
-          name: item[1] || "Услуга",
-          price: item[2] ?? "",
-          duration: item[3] ?? ""
-        };
-      }
-      return {
-        id: item.id ?? idx + 1,
-        name: item.name || "Услуга",
-        price: item.price ?? "",
-        duration: item.duration ?? ""
-      };
-    });
-  }
-
-  function getMasters() {
-    const base = [{ id: 0, name: "Любой мастер", spec: "Ближайшее время" }];
-    if (!DATA || !Array.isArray(DATA.b)) return base;
-    DATA.b.forEach((item, idx) => {
-      if (Array.isArray(item)) {
-        base.push({ id: item[0] ?? idx + 1, name: item[1] || "Мастер", spec: item[2] || "" });
-      } else if (item && typeof item === "object") {
-        base.push({ id: item.id ?? idx + 1, name: item.name || "Мастер", spec: item.spec || "" });
-      }
-    });
-    return base;
-  }
-
-  function getSlotsForCurrent() {
-    const rawSlots = Array.isArray(DATA && DATA.t)
-      ? DATA.t.slice()
-      : ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"];
-    const busyMap = (DATA && DATA.z) || {};
-    const keyByMaster = `${st.mid}:${st.date}`;
-    const keyAny = `0:${st.date}`;
-    const busySet = new Set([
-      ...(Array.isArray(busyMap[keyByMaster]) ? busyMap[keyByMaster] : []),
-      ...(Array.isArray(busyMap[keyAny]) ? busyMap[keyAny] : [])
-    ]);
-
-    const dayObj = dates.find((d) => d.iso === st.date);
-    const now = new Date();
-    const nowMins = now.getHours() * 60 + now.getMinutes();
-
-    return rawSlots.filter((slot) => {
-      if (busySet.has(slot)) return false;
-      if (dayObj && dayObj.isToday) {
-        const parts = String(slot).split(":");
-        if (parts.length === 2) {
-          const mins = Number(parts[0]) * 60 + Number(parts[1]);
-          if (mins <= nowMins) return false;
-        }
-      }
-      return true;
-    });
-  }
-
-  function saveContact() {
-    try {
-      localStorage.setItem("bk_contact", JSON.stringify({
-        name: st.name,
-        phone: st.phone,
-        comment: st.comment
-      }));
-    } catch (e) {}
-  }
-
-  function render() {
-    const services = getServices();
-    const masters = getMasters();
-    const slots = getSlotsForCurrent();
-    if (st.time && !slots.includes(st.time)) {
-      st.time = "";
+      return null;
     }
 
-    const curSrv = services.find((s) => String(s.id) === String(st.sid)) || services[0] || { id: 1, name: "Услуга", price: "", duration: "" };
-    st.sid = curSrv.id;
-    const curMst = masters.find((m) => String(m.id) === String(st.mid)) || masters[0];
-    const curDate = dates.find((d) => d.iso === st.date) || dates[0];
-    const currency = (DATA && DATA.cur) || "₽";
+    let DATA = normalizeData(FALLBACK_DATA);
+    const params = new URLSearchParams(window.location.search);
+    const bonusAvail = parseInt(params.get("bn") || "0", 10) || 0;
 
-    $app.innerHTML = `
-      <div class="wrap">
-        <header class="hdr">
-          <h1 class="hdr-title">${escapeHtml((DATA && DATA.n) || "Онлайн-запись")}</h1>
-          <p class="hdr-sub">Сразу выбран сегодняшний день (${escapeHtml(curDate.label)}) — автопрокрутка отключена.</p>
-        </header>
-
-        <section class="box">
-          <div class="box-head">
-            <h2 class="box-title">1. Услуга</h2>
-            <span class="box-hint">Выберите</span>
-          </div>
-          <div class="list-col">
-            ${services.map((s) => {
-              const active = String(s.id) === String(st.sid);
-              const priceTxt = s.price !== "" ? `${escapeHtml(String(s.price))} ${escapeHtml(currency)}` : "";
-              const durTxt = s.duration ? `${escapeHtml(String(s.duration))} мин` : "";
-              return `
-                <button type="button" class="pick-btn${active ? " active" : ""}" data-sid="${escapeHtml(String(s.id))}">
-                  <div class="srv-row">
-                    <div>
-                      <div class="srv-name">${escapeHtml(s.name)}</div>
-                      ${durTxt ? `<div class="srv-meta">${durTxt}</div>` : ""}
-                    </div>
-                    <div>
-                      ${priceTxt ? `<div class="srv-price">${priceTxt}</div>` : ""}
-                      <div class="sel-tag">Выбрано</div>
-                    </div>
-                  </div>
-                </button>
-              `;
-            }).join("")}
-          </div>
-        </section>
-
-        <section class="box">
-          <div class="box-head">
-            <h2 class="box-title">2. Мастер</h2>
-            <span class="box-hint">${escapeHtml(curMst.name)}</span>
-          </div>
-          <div class="grid-2">
-            ${masters.map((m) => {
-              const active = String(m.id) === String(st.mid);
-              return `
-                <button type="button" class="pick-btn${active ? " active" : ""}" data-mid="${escapeHtml(String(m.id))}">
-                  <div class="srv-name">${escapeHtml(m.name)}</div>
-                  ${m.spec ? `<div class="srv-meta">${escapeHtml(m.spec)}</div>` : ""}
-                  <div class="sel-tag">Выбрано</div>
-                </button>
-              `;
-            }).join("")}
-          </div>
-        </section>
-
-        <section class="box">
-          <div class="box-head">
-            <h2 class="box-title">3. День</h2>
-            <span class="box-hint">${escapeHtml(curDate.label)} (${escapeHtml(curDate.badge)})</span>
-          </div>
-          <div class="grid-4">
-            ${dates.map((d) => {
-              const active = d.iso === st.date;
-              return `
-                <button type="button" class="pick-btn center-btn${active ? " active" : ""}" data-date="${escapeHtml(d.iso)}">
-                  <div class="d-wk">${escapeHtml(d.wk)}</div>
-                  <div class="d-day">${escapeHtml(d.label)}</div>
-                  <div class="d-badge">${escapeHtml(d.badge)}</div>
-                </button>
-              `;
-            }).join("")}
-          </div>
-        </section>
-
-        <section class="box">
-          <div class="box-head">
-            <h2 class="box-title">4. Время</h2>
-            <span class="box-hint">${escapeHtml(st.time || "Не выбрано")}</span>
-          </div>
-          <div class="grid-3">
-            ${slots.length ? slots.map((t) => {
-              const active = t === st.time;
-              return `
-                <button type="button" class="pick-btn center-btn${active ? " active" : ""}" data-time="${escapeHtml(t)}">
-                  <span class="t-val">${escapeHtml(t)}</span>
-                </button>
-              `;
-            }).join("") : `<div class="srv-meta" style="grid-column: 1 / -1;">На выбранный день свободных окон нет</div>`}
-          </div>
-        </section>
-
-        <section class="box">
-          <div class="box-head">
-            <h2 class="box-title">5. Контакты</h2>
-            <span class="box-hint">Обязательно</span>
-          </div>
-          <div class="field-wrap">
-            <div>
-              <label class="field-lbl" for="inpName">Имя</label>
-              <input id="inpName" class="inp" type="text" value="${escapeHtml(st.name)}" placeholder="Ваше имя">
-            </div>
-            <div>
-              <label class="field-lbl" for="inpPhone">Телефон</label>
-              <input id="inpPhone" class="inp" type="tel" value="${escapeHtml(st.phone)}" placeholder="+7 999 000-00-00">
-            </div>
-            <div>
-              <label class="field-lbl" for="inpComment">Комментарий</label>
-              <input id="inpComment" class="inp" type="text" value="${escapeHtml(st.comment)}" placeholder="Пожелания к записи (необязательно)">
-            </div>
-          </div>
-        </section>
-
-        <section class="box">
-          <div class="summary">
-            <div class="sum-line"><span>Услуга:</span><strong>${escapeHtml(curSrv.name)}</strong></div>
-            <div class="sum-line"><span>Мастер:</span><strong>${escapeHtml(curMst.name)}</strong></div>
-            <div class="sum-line"><span>День:</span><strong>${escapeHtml(curDate.label)} (${escapeHtml(curDate.badge)})</strong></div>
-            <div class="sum-line"><span>Время:</span><strong>${escapeHtml(st.time || "Выберите слот")}</strong></div>
-          </div>
-          <button id="btnSubmit" type="button" class="submit-btn">Подтвердить запись</button>
-          <div id="msgBox" class="msg"></div>
-        </section>
-      </div>
-    `;
-
-    bindEvents();
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function bindEvents() {
-    document.querySelectorAll("[data-sid]").forEach((el) => {
-      el.addEventListener("click", () => {
-        st.sid = el.getAttribute("data-sid");
-        render();
-      });
-    });
-
-    document.querySelectorAll("[data-mid]").forEach((el) => {
-      el.addEventListener("click", () => {
-        st.mid = Number(el.getAttribute("data-mid")) || 0;
-        st.time = "";
-        render();
-      });
-    });
-
-    document.querySelectorAll("[data-date]").forEach((el) => {
-      el.addEventListener("click", () => {
-        st.date = el.getAttribute("data-date");
-        st.time = "";
-        render();
-      });
-    });
-
-    document.querySelectorAll("[data-time]").forEach((el) => {
-      el.addEventListener("click", () => {
-        st.time = el.getAttribute("data-time");
-        render();
-      });
-    });
-
-    const inpName = document.getElementById("inpName");
-    const inpPhone = document.getElementById("inpPhone");
-    const inpComment = document.getElementById("inpComment");
-
-    if (inpName) inpName.addEventListener("input", (e) => { st.name = e.target.value; saveContact(); });
-    if (inpPhone) inpPhone.addEventListener("input", (e) => { st.phone = e.target.value; saveContact(); });
-    if (inpComment) inpComment.addEventListener("input", (e) => { st.comment = e.target.value; saveContact(); });
-
-    const btnSubmit = document.getElementById("btnSubmit");
-    if (btnSubmit) btnSubmit.addEventListener("click", submit);
-  }
-
-  function submit() {
-    const msg = document.getElementById("msgBox");
-    if (!st.time) {
-      if (msg) msg.textContent = "Выберите время записи.";
-      return;
-    }
-    const cleanName = (st.name || "").trim();
-    const cleanPhone = (st.phone || "").trim();
-    if (!cleanName) {
-      if (msg) msg.textContent = "Введите ваше имя.";
-      return;
-    }
-    if (!cleanPhone) {
-      if (msg) msg.textContent = "Введите номер телефона.";
-      return;
-    }
-
-    const payload = {
-      a: "book",
-      sid: Number(st.sid) || st.sid,
-      mid: Number(st.mid) || 0,
-      d: st.date,
-      t: st.time,
-      name: cleanName,
-      phone: cleanPhone,
-      comment: (st.comment || "").trim()
+    const state = {
+      sid: null,
+      mid: 0,
+      date: "",
+      time: "",
+      name: "",
+      phone: "",
+      promo: "",
+      comment: "",
+      bonus: false
     };
 
-    if (tg && typeof tg.sendData === "function") {
-      tg.sendData(JSON.stringify(payload));
-      if (msg) msg.textContent = "Заявка отправлена боту.";
-    } else {
-      console.log("PAYLOAD:", payload);
-      if (msg) msg.textContent = "Открыто вне Telegram: данные выведены в консоль.";
-    }
-  }
-
-  function fatal(msg) {
-    $app.innerHTML = `<div class="fatal">${escapeHtml(msg)}</div>`;
-  }
-
-  async function start() {
-    const raw = new URLSearchParams(location.search).get("d");
-    if (!raw) {
-      return fatal("Откройте приложение через кнопку в боте — так оно получит актуальные услуги и расписание.");
-    }
-    try {
-      DATA = JSON.parse(await inflate(b64bytes(raw)));
-    } catch (e) {
-      return fatal("Не удалось прочитать данные. Нажмите «✂️ Записаться онлайн» в боте заново.");
+    function applyAccent(color) {
+      if (!color) return;
+      document.documentElement.style.setProperty("--accent", color);
     }
 
-    if (DATA && typeof DATA.c === "string" && /^#[0-9a-f]{6}$/i.test(DATA.c)) {
-      document.documentElement.style.setProperty("--accent", DATA.c);
-      document.documentElement.style.setProperty("--on-accent", textOn(DATA.c));
-    }
-    if (DATA && DATA.n) {
-      document.title = DATA.n;
+    function availableMastersForService(sid) {
+      const targetSid = Number(sid);
+      return (DATA.masters || []).filter((m) => Array.isArray(m.sids) && m.sids.map(Number).includes(targetSid));
     }
 
-    try {
-      const saved = JSON.parse(localStorage.getItem("bk_contact") || "{}");
-      st.name = saved.name || "";
-      st.phone = saved.phone || "";
-      st.comment = saved.comment || "";
-    } catch (e) {}
+    function slotsForSelection() {
+      const dayObj = (DATA.days || []).find((x) => x.d === state.date);
+      if (!dayObj || dayObj.off || !state.sid) return [];
+      const slotsByMaster = dayObj.slots || {};
+      const sidStr = String(Number(state.sid));
+      const midNum = Number(state.mid);
 
-    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-    if (!st.name && u) {
-      st.name = [u.first_name, u.last_name].filter(Boolean).join(" ");
+      if (midNum === 0) {
+        const set = new Set();
+        availableMastersForService(state.sid).forEach((m) => {
+          const masterSlots = slotsByMaster[String(Number(m.id))] || {};
+          const arr = masterSlots[sidStr] || [];
+          arr.forEach((t) => set.add(t));
+        });
+        return Array.from(set).sort();
+      }
+
+      const masterSlots = slotsByMaster[String(midNum)] || {};
+      return (masterSlots[sidStr] || []).slice();
     }
 
-    dates = makeDates();
-    // Сразу с первого входа выбран сегодняшний день (dates[0].iso)
-    st.date = dates[0].iso;
-
-    if (tg && tg.MainButton) {
-      try { tg.MainButton.onClick(submit); } catch (e) {}
+    function renderServices() {
+      const box = document.getElementById("services-box");
+      if (!box) return;
+      box.innerHTML = "";
+      (DATA.services || []).forEach((s) => {
+        const srvId = Number(s.id);
+        const isSelected = Number(state.sid) === srvId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "card-opt" + (isSelected ? " selected" : "");
+        btn.innerHTML = `
+          <div class="opt-top">
+            <span>${s.name}<span class="badge-selected">ВЫБРАНО</span></span>
+          </div>
+          <div class="opt-sub">${s.descr || ""}</div>
+          <div class="opt-meta">${s.price} ${DATA.cur} · ${s.dur} мин</div>
+        `;
+        btn.addEventListener("click", () => {
+          state.sid = srvId;
+          const avail = availableMastersForService(state.sid);
+          if (Number(state.mid) !== 0 && !avail.some((m) => Number(m.id) === Number(state.mid))) {
+            state.mid = DATA.allow_any ? 0 : (avail[0] ? Number(avail[0].id) : 0);
+          }
+          state.time = "";
+          renderAll();
+        });
+        box.appendChild(btn);
+      });
     }
-    render();
-  }
 
-  start();
-})();
-</script>
+    function renderMasters() {
+      const box = document.getElementById("masters-box");
+      if (!box) return;
+      box.innerHTML = "";
+      const avail = availableMastersForService(state.sid);
+      const list = [];
+      if (DATA.allow_any) {
+        list.push({ id: 0, name: "Любой мастер", spec: "Первый свободный", note: "", photo: "" });
+      }
+      avail.forEach((m) => list.push(m));
+      if (!list.length) {
+        box.innerHTML = "<div class='opt-sub'>Нет доступных мастеров для этой услуги</div>";
+        return;
+      }
+      list.forEach((m) => {
+        const masterId = Number(m.id);
+        const isSelected = Number(state.mid) === masterId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "card-opt" + (isSelected ? " selected" : "");
+        const avatarHtml = m.photo ? `<img class="master-photo" src="${m.photo}" alt="" />` : "";
+        btn.innerHTML = `
+          <div class="opt-top">
+            <span style="display:flex;align-items:center;gap:8px;">
+              ${avatarHtml}
+              <span>${m.name}<span class="badge-selected">ВЫБРАНО</span></span>
+            </span>
+          </div>
+          <div class="opt-sub">${m.spec || ""}${m.note ? " · " + m.note : ""}</div>
+        `;
+        btn.addEventListener("click", () => {
+          state.mid = masterId;
+          state.time = "";
+          renderMasters();
+          renderDates();
+          renderTimes();
+          renderSummary();
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function renderDates() {
+      const box = document.getElementById("dates-box");
+      if (!box) return;
+      box.innerHTML = "";
+      (DATA.days || []).forEach((d) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-btn" + (state.date === d.d ? " selected" : "");
+        btn.textContent = d.lbl + (d.off ? " · Выходной" : "");
+        btn.disabled = Boolean(d.off);
+        btn.addEventListener("click", () => {
+          state.date = d.d;
+          state.time = "";
+          renderDates();
+          renderTimes();
+          renderSummary();
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function renderTimes() {
+      const box = document.getElementById("times-box");
+      if (!box) return;
+      box.innerHTML = "";
+      const times = slotsForSelection();
+      if (!times.length) {
+        box.innerHTML = "<div class='opt-sub' style='grid-column:1/-1;'>Нет свободного времени на выбранную дату</div>";
+        return;
+      }
+      times.forEach((t) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "time-btn" + (state.time === t ? " selected" : "");
+        btn.textContent = t;
+        btn.addEventListener("click", () => {
+          state.time = t;
+          renderTimes();
+          renderSummary();
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function renderSummary() {
+      const svc = (DATA.services || []).find((x) => Number(x.id) === Number(state.sid));
+      const mst = Number(state.mid) === 0
+        ? { name: "Любой мастер" }
+        : ((DATA.masters || []).find((x) => Number(x.id) === Number(state.mid)) || { name: "—" });
+      const box = document.getElementById("summary-box");
+      if (!box) return;
+      box.innerHTML = `
+        <div><b>Услуга:</b> ${svc ? svc.name + " (" + svc.price + " " + DATA.cur + ")" : "—"}</div>
+        <div><b>Мастер:</b> ${mst.name}</div>
+        <div><b>Дата и время:</b> ${state.date || "—"} ${state.time || ""}</div>
+      `;
+    }
+
+    function renderAll() {
+      document.getElementById("shop-title").textContent = DATA.shop || "BARBERSHOP";
+      applyAccent(DATA.accent || "#d97706");
+      if (DATA.bonus_on && bonusAvail > 0) {
+        document.getElementById("bonus-row").style.display = "flex";
+        document.getElementById("bonus-avail").textContent = String(bonusAvail);
+      }
+      renderServices();
+      renderMasters();
+      renderDates();
+      renderTimes();
+      renderSummary();
+    }
+
+    function showNotice(msg) {
+      document.getElementById("notice-box").textContent = msg || "";
+    }
+
+    function submitForm() {
+      showNotice("");
+      const name = document.getElementById("c-name").value.trim();
+      const phone = document.getElementById("c-phone").value.trim();
+      const promo = document.getElementById("c-promo").value.trim();
+      const comment = document.getElementById("c-comment").value.trim();
+      const bonus = document.getElementById("c-bonus").checked;
+
+      if (!state.sid || !state.date || !state.time) {
+        return showNotice("Выберите услугу, дату и время.");
+      }
+      if (phone.replace(/\D/g, "").length < 6) {
+        return showNotice("Укажите корректный номер телефона.");
+      }
+
+      const payload = {
+        a: "book",
+        sid: Number(state.sid),
+        mid: Number(state.mid),
+        d: state.date,
+        t: state.time,
+        name: name || (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) || "Клиент",
+        phone,
+        promo,
+        comment,
+        bonus
+      };
+
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(JSON.stringify(payload));
+      } else {
+        showNotice("Отправка в бота работает при открытии из кнопки Mini App в Telegram.");
+      }
+    }
+
+    document.getElementById("submit-btn").addEventListener("click", submitForm);
+
+    (async () => {
+      const decoded = await inflateIfNeeded(decodeParamD());
+      if (decoded && typeof decoded === "object") {
+        DATA = normalizeData(decoded);
+      }
+      if (!Array.isArray(DATA.days) || !DATA.days.length) {
+        DATA.days = buildDefaultDays();
+      }
+      if (!state.sid && Array.isArray(DATA.services) && DATA.services.length) {
+        state.sid = Number(DATA.services[0].id);
+      }
+      if (!state.date && Array.isArray(DATA.days) && DATA.days.length) {
+        const firstOpen = DATA.days.find((x) => !x.off) || DATA.days[0];
+        state.date = firstOpen.d;
+      }
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        const u = tg.initDataUnsafe.user;
+        const full = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+        if (full) document.getElementById("c-name").value = full;
+      }
+      renderAll();
+    })();
+  </script>
 </body>
 </html>
